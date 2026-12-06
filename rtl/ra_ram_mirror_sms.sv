@@ -69,7 +69,7 @@ localparam [28:0] QUERY_CTRL_ADDR = DDRAM_BASE + 29'hA000;  // byte offset 0x500
 localparam [28:0] QUERY_REQ_BASE  = DDRAM_BASE + 29'hA001;  // byte offset 0x50008
 localparam [28:0] QUERY_RESP_BASE = DDRAM_BASE + 29'hA011;  // byte offset 0x50088
 localparam [28:0] ARM_CFG_ADDR    = DDRAM_BASE + 29'd8;     // byte offset 0x40: ARM config
-localparam [3:0]  MAX_RT_QUERIES  = 4'd16;
+localparam [7:0]  MAX_RT_QUERIES  = 8'd16;   // was [3:0]=4'd16 -> truncated to 0
 
 // ======================================================================
 // Clock domain crossing synchronizers for DDRAM ack
@@ -414,8 +414,8 @@ always @(posedge clk) begin
 			// rd_data = control word. byte[0]=request_seq, byte[1]=num_queries
 			if (rd_data[7:0] != qry_last_seen_seq && rd_data[15:8] != 8'd0) begin
 				qry_request_seq <= rd_data[7:0];
-				qry_num         <= (rd_data[15:8] > {4'd0, MAX_RT_QUERIES}) ?
-				                   {4'd0, MAX_RT_QUERIES} : rd_data[15:8];
+				qry_num         <= (rd_data[15:8] > MAX_RT_QUERIES) ?
+				                   MAX_RT_QUERIES : rd_data[15:8];
 				qry_idx         <= 4'd0;
 				state           <= S_QRY_RD_REQ;
 			end else begin
@@ -483,7 +483,7 @@ always @(posedge clk) begin
 			ddram_wr_be   <= 8'hFF;
 			ddram_wr_req  <= ~ddram_wr_req;
 			qry_idx       <= qry_idx + 4'd1;
-			if (qry_idx + 4'd1 >= qry_num[3:0]) begin
+			if ({4'd0, qry_idx} + 8'd1 >= qry_num) begin
 				return_state <= S_QRY_WR_CTRL;
 			end else begin
 				return_state <= S_QRY_RD_REQ;
